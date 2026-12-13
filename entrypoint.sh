@@ -14,4 +14,11 @@ until claude auth status >/dev/null 2>&1; do
   sleep 30
 done
 
-exec claude remote-control --name "${CLUSTER_NAME:-k8s}" --spawn same-dir
+# Do not exit when Remote Control stops. A container that exits cannot be reached
+# with kubectl exec, which is needed to accept the workspace trust dialog (run
+# `claude` in ~/work once). Retry until it starts.
+while true; do
+  claude remote-control --name "${CLUSTER_NAME:-k8s}" --spawn same-dir
+  echo "remote-control exited ($?); retrying in 30s" >&2
+  sleep 30
+done
